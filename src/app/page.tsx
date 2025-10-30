@@ -23,21 +23,21 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 const features = [
   {
     icon: <Zap className="h-8 w-8 text-primary" />,
-    title: 'Hemat Waktu Riset',
+    title: 'Hemat Waktu, Bukan Pemahaman',
     description:
-      'Dapatkan inti dari jurnal atau makalah dalam hitungan detik, bukan jam. Fokus pada analisis, bukan membaca.',
+      'Dapatkan inti dari jurnal atau makalah dalam hitungan detik, bukan jam. Hemat hingga 80% waktu riset skripsi Anda.',
   },
   {
     icon: <Lightbulb className="h-8 w-8 text-primary" />,
-    title: 'Pemahaman Mendalam',
+    title: 'Akurasi AI Khusus Akademik',
     description:
-      'AI kami dilatih untuk mengidentifikasi hipotesis, metode, dan temuan kunci, memastikan Anda tidak kehilangan informasi vital.',
+      'AI kami dilatih untuk mengidentifikasi hipotesis, metodologi, dan temuan kunci, memastikan Anda tidak kehilangan informasi vital.',
   },
   {
     icon: <Feather className="h-8 w-8 text-primary" />,
-    title: 'Fokus pada Inti',
+    title: 'Dari PDF Padat ke Poin Kunci',
     description:
-      'Ekstrak poin-poin penting dalam bentuk bullet point yang mudah dicerna. Ideal untuk membuat catatan dan presentasi.',
+      'Ekstrak poin-poin penting dalam bentuk bullet point yang mudah dicerna. Ideal untuk membuat catatan dan literature review.',
   },
 ];
 
@@ -78,17 +78,16 @@ export default function Home() {
         >
           <div className="mb-4">
             <span className="inline-block rounded-full bg-primary/10 px-4 py-1 text-sm font-semibold text-primary">
-              Didukung oleh AI Generatif
+              Senjata Rahasia Pejuang Skripsi
             </span>
           </div>
           <h1 className="mb-6 font-headline text-5xl font-bold tracking-tight md:text-6xl lg:text-7xl">
-            Kuasai Jurnal Ilmiah
+            Ringkas Jurnal Ilmiah
             <br />
-            <span className="text-primary">dalam Hitungan Detik</span>
+            <span className="text-primary">dari Jam ke Detik.</span>
           </h1>
           <p className="mx-auto mb-8 max-w-2xl text-lg text-muted-foreground md:text-xl">
-            RingkasCepat adalah asisten riset AI Anda untuk meringkas makalah,
-            jurnal, dan dokumen ilmiah secara instan.
+            Tinggalkan stres membaca jurnal panjang. RingkasCepat adalah asisten riset AI Anda untuk literature review tanpa begadang.
           </p>
           <Button asChild size="lg" className="font-bold">
             <Link href="/summarize">
@@ -145,7 +144,7 @@ export default function Home() {
           <div className="container mx-auto px-4">
             <div className="mb-12 text-center">
               <h2 className="font-headline text-4xl font-bold tracking-tight">
-                Semua yang Anda Butuhkan untuk Riset Cepat
+                Asisten AI untuk Literature Review Sempurna
               </h2>
               <p className="mt-4 max-w-2xl mx-auto text-lg text-muted-foreground">
                 Fitur canggih kami dirancang khusus untuk mempercepat alur kerja
