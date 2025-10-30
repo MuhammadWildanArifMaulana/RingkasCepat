@@ -1,3 +1,16 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-doc",
+      "description": "An image representing a dense, text-heavy academic document.",
+      "imageUrl": "https://images.unsplash.com/photo-1696402627658-43f79d8ed156?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxkZW5zZSUyMHRleHR8ZW58MHx8fHwxNzYxODI4NDQyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "dense text"
+    },
+    {
+      "id": "hero-summary",
+      "description": "An image representing a clean, structured summary with bullet points and charts.",
+      "imageUrl": "https://picsum.photos/seed/summary/600/400",
+      "imageHint": "structured summary"
+    }
+  ]
 }
