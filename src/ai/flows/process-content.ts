@@ -14,9 +14,9 @@ import {
 } from '@/ai/schemas/process-content-schema';
 
 const promptTemplates = {
-  summary: `You are an expert summarizer. Create a concise and comprehensive summary of the following document in %LANGUAGE%. The summary should capture the main ideas, arguments, and conclusions.`,
-  keyPoints: `You are an expert analyst. Extract the key points, findings, and hypotheses from the following document. Present them as a clear, easy-to-read bulleted list in %LANGUAGE%.`,
-  qa: `You are an AI assistant that generates questions and answers. Based on the following document, create a list of numbered questions and their corresponding answers in %LANGUAGE%. This should help someone test their understanding of the material.`,
+  summary: `Anda adalah mesin pemroses dokumen canggih. Buat ringkasan paragraf abstraktif yang komprehensif dari dokumen berikut dalam Bahasa %LANGUAGE%.`,
+  keyPoints: `Anda adalah mesin pemroses dokumen canggih. Ekstrak 5-10 inti sari utama dari dokumen berikut dan sajikan sebagai daftar bullet point (list) dalam Bahasa %LANGUAGE%.`,
+  contentIdeas: `Anda adalah mesin pemroses dokumen canggih. Berdasarkan topik dalam dokumen berikut, hasilkan daftar 3-5 ide konten baru yang relevan dan menarik dalam Bahasa %LANGUAGE%.`,
 };
 
 export async function processContent(
@@ -36,9 +36,8 @@ const processContentFlow = ai.defineFlow(
     const basePrompt = promptTemplates[outputType].replace('%LANGUAGE%', language);
 
     // Construct the full prompt for the model
-    const fullPrompt = `${basePrompt}\n\nDocument Content:\n${documentContent}`;
+    const fullPrompt = `${basePrompt}\n\nPERINTAH: Proses input berikut dan HANYA tampilkan hasil output tanpa tambahan teks pengantar atau penutup.\n\nINPUT DOKUMEN:\n${documentContent}`;
     
-    // We will use a simpler generate call for more flexibility
     const { text } = await ai.generate({
         prompt: fullPrompt,
         model: 'googleai/gemini-2.5-flash',

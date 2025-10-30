@@ -52,19 +52,30 @@ const FormSchema = z.object({
   documentText: z.string().optional(),
   documentUrl: z.string().url({ message: 'URL tidak valid.' }).optional(),
   documentFile: z.any().optional(),
-  outputType: z.enum(['summary', 'keyPoints', 'qa']),
+  outputType: z.enum(['summary', 'keyPoints', 'contentIdeas']),
   language: z.enum(['Indonesian', 'English', 'Arabic']),
 }).refine(
   (data) => {
     if (data.inputType === 'text') return !!data.documentText && data.documentText.length >= 50;
-    if (data.inputType === 'url') return !!data.documentUrl && !!data.documentText; // also check if text was extracted
-    if (data.inputType === 'pdf') return !!data.documentFile && !!data.documentText; // also check if text was extracted
+    if (data.inputType === 'url') return !!data.documentUrl;
+    if (data.inputType === 'pdf') return !!data.documentFile;
     return false;
   },
   {
-    message: 'Harap sediakan input yang sesuai dan pastikan konten telah diekstrak sebelum melanjutkan.',
-    path: ['documentText'],
+    message: 'Harap sediakan input yang sesuai.',
+    path: ['documentText'], 
   }
+).refine(
+    (data) => {
+        if (data.inputType === 'url' || data.inputType === 'pdf') {
+            return !!data.documentText;
+        }
+        return true;
+    },
+    {
+        message: 'Konten belum diekstrak. Harap tunggu proses selesai.',
+        path: ['documentText'],
+    }
 );
 
 function ResultsDisplay({ result }: { result: string }) {
@@ -118,6 +129,7 @@ function ResultsDisplay({ result }: { result: string }) {
 
 export default function SummarizePage() {
   const [isLoading, setIsLoading] = React.useState(false);
+  const [isExtracting, setIsExtracting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [result, setResult] = React.useState<string | null>(null);
   const [inputType, setInputType] = React.useState<'text' | 'pdf' | 'url'>('text');
@@ -147,9 +159,10 @@ export default function SummarizePage() {
       });
       return;
     }
-
+    
+    form.setValue('documentFile', file);
     setFileName(file.name);
-    setIsLoading(true);
+    setIsExtracting(true);
     setError(null);
     try {
       const arrayBuffer = await file.arrayBuffer();
@@ -160,8 +173,7 @@ export default function SummarizePage() {
         const textContent = await page.getTextContent();
         fullText += textContent.items.map((item: any) => item.str).join(' ');
       }
-      form.setValue('documentText', fullText);
-      form.setValue('documentFile', file);
+      form.setValue('documentText', fullText, { shouldValidate: true });
        toast({
         title: 'PDF Berhasil Diproses',
         description: 'Teks dari PDF telah diekstrak.',
@@ -170,8 +182,9 @@ export default function SummarizePage() {
       console.error(err);
       setError('Gagal memproses file PDF. Pastikan file tidak rusak.');
       setFileName('');
+      form.setValue('documentFile', null);
     } finally {
-      setIsLoading(false);
+      setIsExtracting(false);
     }
   };
   
@@ -179,15 +192,12 @@ export default function SummarizePage() {
     const url = form.getValues('documentUrl');
     if (!url) return;
     
-    // Simple URL validation
-    try {
-        new URL(url);
-    } catch (_) {
-        form.setError('documentUrl', { type: 'manual', message: 'URL tidak valid.' });
-        return;
-    }
+    form.trigger('documentUrl');
+    const isUrlValid = await form.trigger('documentUrl');
+    if(!isUrlValid) return;
 
-    setIsLoading(true);
+
+    setIsExtracting(true);
     setError(null);
 
     // This is a placeholder for a backend call to fetch URL content.
@@ -195,12 +205,12 @@ export default function SummarizePage() {
     // that can fetch and parse the URL content to bypass CORS issues.
     setTimeout(() => {
         const fakeContent = `Konten dari URL: ${url}. Fitur ini memerlukan backend untuk mengambil data secara nyata untuk melewati batasan CORS. Ini adalah contoh teks yang diekstrak.`;
-        form.setValue('documentText', fakeContent);
+        form.setValue('documentText', fakeContent, { shouldValidate: true });
         toast({
             title: 'Konten URL Dimuat',
             description: 'Konten dari URL telah berhasil disimulasikan.',
         });
-        setIsLoading(false);
+        setIsExtracting(false);
     }, 1500);
   };
 
@@ -243,11 +253,12 @@ export default function SummarizePage() {
                 <Tabs value={inputType} onValueChange={(v) => {
                     const newType = v as 'text' | 'pdf' | 'url';
                     setInputType(newType);
+                    form.reset();
                     form.setValue('inputType', newType);
-                    form.setValue('documentText', '');
-                    form.setValue('documentFile', null);
-                    form.setValue('documentUrl', '');
-                    form.clearErrors();
+                    form.setValue('outputType', 'summary');
+                    form.setValue('language', 'Indonesian');
+                    setError(null);
+                    setResult(null);
                     setFileName('');
                 }} className="w-full">
                   <TabsList className="grid w-full grid-cols-3">
@@ -280,10 +291,10 @@ export default function SummarizePage() {
                         render={() => (
                         <FormItem>
                             <FormControl>
-                                <label className="flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/50 p-8 text-center transition-colors duration-200 hover:bg-muted">
-                                    <UploadCloud className="h-10 w-10 text-muted-foreground" />
+                                <label className={cn("flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/50 p-8 text-center transition-colors duration-200 hover:bg-muted", isExtracting && "cursor-not-allowed")}>
+                                    {isExtracting ? <Loader2 className="h-10 w-10 animate-spin text-primary" /> : <UploadCloud className="h-10 w-10 text-muted-foreground" />}
                                     <p className="mt-2 font-semibold text-foreground">
-                                        {fileName || 'Klik untuk mengunggah file PDF'}
+                                        {isExtracting ? 'Mengekstrak teks...' : (fileName || 'Klik untuk mengunggah file PDF')}
                                     </p>
                                     <p className="text-xs text-muted-foreground">
                                         Maks. 10MB
@@ -293,7 +304,7 @@ export default function SummarizePage() {
                                         className="hidden"
                                         accept=".pdf"
                                         onChange={handleFileChange}
-                                        disabled={isLoading}
+                                        disabled={isExtracting}
                                     />
                                 </label>
                             </FormControl>
@@ -309,12 +320,16 @@ export default function SummarizePage() {
                         render={({ field }) => (
                         <FormItem>
                             <FormControl>
-                                <Input
-                                    placeholder="https://example.com/artikel-ilmiah"
-                                    className="text-base"
-                                    {...field}
-                                    onBlur={handleUrlBlur}
-                                />
+                                <div className="relative">
+                                     <Input
+                                        placeholder="https://example.com/artikel-ilmiah"
+                                        className="text-base pr-12"
+                                        {...field}
+                                        onBlur={handleUrlBlur}
+                                        disabled={isExtracting}
+                                    />
+                                    {isExtracting && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 animate-spin text-primary" />}
+                                </div>
                             </FormControl>
                             <FormMessage />
                         </FormItem>
@@ -339,7 +354,7 @@ export default function SummarizePage() {
                             <SelectContent>
                             <SelectItem value="summary">Ringkasan Umum</SelectItem>
                             <SelectItem value="keyPoints">Poin-Poin Kunci</SelectItem>
-                            <SelectItem value="qa">Pertanyaan & Jawaban</SelectItem>
+                            <SelectItem value="contentIdeas">Ide Konten</SelectItem>
                             </SelectContent>
                         </Select>
                         </FormItem>
@@ -368,7 +383,7 @@ export default function SummarizePage() {
                     />
                 </div>
 
-                <Button type="submit" disabled={isLoading} className="w-full text-lg font-semibold py-6 transition-transform duration-200 hover:scale-[1.02]">
+                <Button type="submit" disabled={isLoading || isExtracting || !form.formState.isValid} className="w-full text-lg font-semibold py-6 transition-transform duration-200 hover:scale-[1.02]">
                   {isLoading ? (
                     <>
                       <Loader2 className="mr-2 h-5 w-5 animate-spin" />
@@ -385,11 +400,11 @@ export default function SummarizePage() {
             </Form>
           </div>
           <div className="space-y-6">
-            {isLoading && !result && (
+            {(isLoading || isExtracting) && !result && (
               <div className="flex h-full min-h-[500px] flex-col items-center justify-center rounded-lg border-2 border-dashed bg-muted/50 p-8 text-center">
                 <Loader2 className="h-12 w-12 animate-spin text-primary" />
                 <p className="mt-4 text-lg font-semibold">
-                  AI sedang menganalisis dokumen Anda...
+                  {isLoading ? 'AI sedang menganalisis dokumen Anda...' : 'Mengekstrak konten...'}
                 </p>
                 <p className="text-muted-foreground">
                   Harap tunggu sejenak, ini mungkin memakan waktu beberapa detik.
@@ -405,11 +420,11 @@ export default function SummarizePage() {
                 <p className="text-destructive/80">{error}</p>
               </div>
             )}
-            {!isLoading && !result && !error && (
+            {!isLoading && !isExtracting && !result && !error && (
               <div className="flex h-full min-h-[500px] flex-col items-center justify-center rounded-lg border-2 border-dashed bg-muted/50 p-8 text-center">
                 <Book className="h-12 w-12 text-muted-foreground" />
                 <p className="mt-4 text-lg font-semibold">
-                  Hasil Rangkuman Akan Muncul di Sini
+                  Hasil Akan Muncul di Sini
                 </p>
                 <p className="text-muted-foreground">
                   Isi formulir di samping untuk memulai.

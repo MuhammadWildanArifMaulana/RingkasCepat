@@ -5,7 +5,7 @@ export const ProcessContentInputSchema = z.object({
     .string()
     .describe('The content of the document to process.'),
   outputType: z
-    .enum(['summary', 'keyPoints', 'qa'])
+    .enum(['summary', 'keyPoints', 'contentIdeas'])
     .describe('The desired output format.'),
   language: z
     .enum(['Indonesian', 'English', 'Arabic'])
