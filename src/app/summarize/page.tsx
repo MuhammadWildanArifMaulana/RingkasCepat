@@ -57,12 +57,12 @@ const FormSchema = z.object({
 }).refine(
   (data) => {
     if (data.inputType === 'text') return !!data.documentText && data.documentText.length >= 50;
-    if (data.inputType === 'url') return !!data.documentUrl;
-    if (data.inputType === 'pdf') return !!data.documentFile;
+    if (data.inputType === 'url') return !!data.documentUrl && !!data.documentText; // also check if text was extracted
+    if (data.inputType === 'pdf') return !!data.documentFile && !!data.documentText; // also check if text was extracted
     return false;
   },
   {
-    message: 'Harap sediakan input yang sesuai dengan tipe yang dipilih.',
+    message: 'Harap sediakan input yang sesuai dan pastikan konten telah diekstrak sebelum melanjutkan.',
     path: ['documentText'],
   }
 );
@@ -205,17 +205,13 @@ export default function SummarizePage() {
   };
 
   async function onSubmit(data: z.infer<typeof FormSchema>) {
-    if (!data.documentText || data.documentText.length < 50) {
-        form.setError('documentText', { type: 'manual', message: 'Konten dokumen harus memiliki setidaknya 50 karakter untuk diproses.' });
-        return;
-    }
     setIsLoading(true);
     setError(null);
     setResult(null);
 
     try {
       const result = await processContent({
-        documentContent: data.documentText,
+        documentContent: data.documentText!,
         outputType: data.outputType,
         language: data.language,
       });
@@ -244,7 +240,16 @@ export default function SummarizePage() {
             </div>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <Tabs value={inputType} onValueChange={(v) => setInputType(v as any)} className="w-full">
+                <Tabs value={inputType} onValueChange={(v) => {
+                    const newType = v as 'text' | 'pdf' | 'url';
+                    setInputType(newType);
+                    form.setValue('inputType', newType);
+                    form.setValue('documentText', '');
+                    form.setValue('documentFile', null);
+                    form.setValue('documentUrl', '');
+                    form.clearErrors();
+                    setFileName('');
+                }} className="w-full">
                   <TabsList className="grid w-full grid-cols-3">
                     <TabsTrigger value="text" className="transition-colors duration-200"><FileText className="mr-2 h-4 w-4" />Teks</TabsTrigger>
                     <TabsTrigger value="pdf" className="transition-colors duration-200"><UploadCloud className="mr-2 h-4 w-4"/>PDF</TabsTrigger>
