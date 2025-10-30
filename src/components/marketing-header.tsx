@@ -12,7 +12,7 @@ import React from 'react';
 const navLinks = [
   { href: '#features', label: 'Features' },
   { href: '#workflow', label: 'How it Works' },
-  { href: '#pricing', label: 'Pricing' },
+  { href: '#support', label: 'Support Us' },
 ];
 
 export default function MarketingHeader() {

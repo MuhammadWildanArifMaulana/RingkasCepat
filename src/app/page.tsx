@@ -204,100 +204,26 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="pricing" className="bg-muted py-20 sm:py-24">
+        <section id="support" className="bg-muted py-20 sm:py-24">
           <div className="container mx-auto px-4">
             <div className="mb-12 text-center">
               <h2 className="font-headline text-3xl font-bold tracking-tight sm:text-4xl">
-                Pilih Paket yang Tepat untuk Anda
+                Dukung RingkasCepat
               </h2>
               <p className="mt-4 max-w-2xl mx-auto text-lg text-muted-foreground">
-                Mulai gratis, lalu upgrade saat Anda butuh lebih banyak.
+                Jika Anda merasa terbantu, dukung pengembangan RingkasCepat agar tetap gratis dan terus berkembang.
               </p>
             </div>
-            <div className="mx-auto grid max-w-4xl grid-cols-1 gap-8 md:grid-cols-2">
-              <Card className="flex flex-col rounded-lg shadow-lg">
-                <CardHeader className="flex-1">
-                  <CardTitle className="font-headline text-2xl">
-                    Gratis
-                  </CardTitle>
-                  <CardDescription>
-                    Untuk mencoba dan penggunaan sesekali.
-                  </CardDescription>
-                  <p className="pt-4 font-headline text-4xl font-bold">
-                    Rp 0<span className="text-lg font-normal text-muted-foreground">/bulan</span>
-                  </p>
-                </CardHeader>
-                <CardContent className="flex-1">
-                  <ul className="space-y-4">
-                    <li className="flex items-center">
-                      <CheckCircle className="mr-2 h-5 w-5 text-accent" />
-                      <span>5 Unggahan Dokumen/Bulan</span>
-                    </li>
-                    <li className="flex items-center">
-                      <CheckCircle className="mr-2 h-5 w-5 text-accent" />
-                      <span>Ringkasan Tersegmentasi</span>
-                    </li>
-                    <li className="flex items-center">
-                      <CheckCircle className="mr-2 h-5 w-5 text-accent" />
-                      <span>Ekstraksi Poin Kunci</span>
-                    </li>
-                     <li className="flex items-center text-muted-foreground">
-                      <CheckCircle className="mr-2 h-5 w-5 text-muted" />
-                      <span>Pertanyaan & Jawaban Otomatis</span>
-                    </li>
-                  </ul>
-                </CardContent>
-                <div className="p-6 pt-0">
-                  <Button asChild className="w-full transition-colors duration-200 hover:bg-primary/80">
-                    <Link href="/signup">Mulai Gratis</Link>
-                  </Button>
-                </div>
-              </Card>
-              <Card className="relative flex flex-col rounded-lg border-2 border-primary shadow-2xl">
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 transform rounded-full bg-primary px-4 py-1 text-sm font-semibold text-primary-foreground">
-                  Paling Populer
-                </div>
-                <CardHeader className="flex-1">
-                  <CardTitle className="font-headline text-2xl">
-                    Premium
-                  </CardTitle>
-                  <CardDescription>
-                    Untuk mahasiswa dan peneliti aktif.
-                  </CardDescription>
-                  <p className="pt-4 font-headline text-4xl font-bold">
-                    Rp 49k<span className="text-lg font-normal text-muted-foreground">/bulan</span>
-                  </p>
-                </CardHeader>
-                <CardContent className="flex-1">
-                  <ul className="space-y-4">
-                    <li className="flex items-center font-semibold">
-                      <CheckCircle className="mr-2 h-5 w-5 text-accent" />
-                      <span>Unggahan Tanpa Batas</span>
-                    </li>
-                    <li className="flex items-center">
-                      <CheckCircle className="mr-2 h-5 w-5 text-accent" />
-                      <span>Ringkasan Tersegmentasi</span>
-                    </li>
-                    <li className="flex items-center">
-                      <CheckCircle className="mr-2 h-5 w-5 text-accent" />
-                      <span>Ekstraksi Poin Kunci</span>
-                    </li>
-                    <li className="flex items-center">
-                      <CheckCircle className="mr-2 h-5 w-5 text-accent" />
-                      <span>Pertanyaan & Jawaban Otomatis</span>
-                    </li>
-                    <li className="flex items-center">
-                      <CheckCircle className="mr-2 h-5 w-5 text-accent" />
-                      <span>Riwayat Rangkuman</span>
-                    </li>
-                  </ul>
-                </CardContent>
-                <div className="p-6 pt-0">
-                  <Button asChild className="w-full transition-transform duration-200 hover:scale-105">
-                    <Link href="/signup">Pilih Premium</Link>
-                  </Button>
-                </div>
-              </Card>
+            <div className="flex justify-center">
+                <a href="https://trakteer.id/jzs8sebcgqzptjnnwsvm" target="_blank" rel="noopener noreferrer">
+                    <img 
+                        id="wse-buttons-preview" 
+                        src="https://edge-cdn.trakteer.id/images/embed/trbtn-red-1.png?v=14-05-2025" 
+                        height="40" 
+                        style={{ border: '0px', height: '40px' }} 
+                        alt="Trakteer Saya" 
+                    />
+                </a>
             </div>
           </div>
         </section>
