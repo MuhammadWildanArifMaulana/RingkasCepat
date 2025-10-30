@@ -48,35 +48,14 @@ import * as pdfjsLib from 'pdfjs-dist';
 pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
 
 const FormSchema = z.object({
-  inputType: z.enum(['text', 'pdf', 'url']),
-  documentText: z.string().optional(),
-  documentUrl: z.string().url({ message: 'URL tidak valid.' }).optional(),
-  documentFile: z.any().optional(),
+  documentText: z.string().min(50, { message: 'Teks dokumen harus memiliki setidaknya 50 karakter.' }),
   outputType: z.enum(['summary', 'keyPoints', 'contentIdeas']),
   language: z.enum(['Indonesian', 'English', 'Arabic']),
-}).refine(
-  (data) => {
-    if (data.inputType === 'text') return !!data.documentText && data.documentText.length >= 50;
-    if (data.inputType === 'url') return !!data.documentUrl;
-    if (data.inputType === 'pdf') return !!data.documentFile;
-    return false;
-  },
-  {
-    message: 'Harap sediakan input yang sesuai.',
-    path: ['documentText'], 
-  }
-).refine(
-    (data) => {
-        if (data.inputType === 'url' || data.inputType === 'pdf') {
-            return !!data.documentText;
-        }
-        return true;
-    },
-    {
-        message: 'Konten belum diekstrak. Harap tunggu proses selesai.',
-        path: ['documentText'],
-    }
-);
+  // These fields are for UI state management, not direct validation on the schema root
+  documentUrl: z.string().optional(),
+  documentFile: z.any().optional(),
+});
+
 
 function ResultsDisplay({ result }: { result: string }) {
   const { toast } = useToast();
@@ -139,7 +118,6 @@ export default function SummarizePage() {
   const form = useForm<z.infer<typeof FormSchema>>({
     resolver: zodResolver(FormSchema),
     defaultValues: {
-      inputType: 'text',
       outputType: 'summary',
       language: 'Indonesian',
       documentText: '',
@@ -164,6 +142,8 @@ export default function SummarizePage() {
     setFileName(file.name);
     setIsExtracting(true);
     setError(null);
+    form.resetField('documentText'); // Clear previous text
+
     try {
       const arrayBuffer = await file.arrayBuffer();
       const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
@@ -190,21 +170,26 @@ export default function SummarizePage() {
   
   const handleUrlBlur = async () => {
     const url = form.getValues('documentUrl');
-    if (!url) return;
-    
-    form.trigger('documentUrl');
-    const isUrlValid = await form.trigger('documentUrl');
-    if(!isUrlValid) return;
-
+    if (!url || !z.string().url().safeParse(url).success) {
+      if(url) { // only show toast if user typed something
+        toast({
+            variant: 'destructive',
+            title: 'URL tidak valid',
+            description: 'Harap masukkan URL yang benar.',
+        });
+      }
+      return;
+    }
 
     setIsExtracting(true);
     setError(null);
+    form.resetField('documentText'); // Clear previous text
 
     // This is a placeholder for a backend call to fetch URL content.
     // In a real app, you would make an API call to a server-side function
     // that can fetch and parse the URL content to bypass CORS issues.
     setTimeout(() => {
-        const fakeContent = `Konten dari URL: ${url}. Fitur ini memerlukan backend untuk mengambil data secara nyata untuk melewati batasan CORS. Ini adalah contoh teks yang diekstrak.`;
+        const fakeContent = `Konten dari URL: ${url}. Fitur ini memerlukan backend untuk mengambil data secara nyata untuk melewati batasan CORS. Ini adalah contoh teks yang diekstrak dan memiliki lebih dari lima puluh karakter agar validasi berhasil.`;
         form.setValue('documentText', fakeContent, { shouldValidate: true });
         toast({
             title: 'Konten URL Dimuat',
@@ -221,7 +206,7 @@ export default function SummarizePage() {
 
     try {
       const result = await processContent({
-        documentContent: data.documentText!,
+        documentContent: data.documentText,
         outputType: data.outputType,
         language: data.language,
       });
@@ -229,9 +214,26 @@ export default function SummarizePage() {
     } catch (e: any) {
       console.error(e);
       setError('Gagal menghasilkan rangkuman. Silakan coba lagi.');
+      toast({
+        variant: 'destructive',
+        title: 'Terjadi Kesalahan',
+        description: e.message || 'Gagal terhubung dengan server AI.',
+      });
     } finally {
       setIsLoading(false);
     }
+  }
+
+  const resetState = () => {
+    form.reset({
+        outputType: 'summary',
+        language: 'Indonesian',
+        documentText: '',
+        documentUrl: '',
+    });
+    setError(null);
+    setResult(null);
+    setFileName('');
   }
 
   return (
@@ -253,13 +255,7 @@ export default function SummarizePage() {
                 <Tabs value={inputType} onValueChange={(v) => {
                     const newType = v as 'text' | 'pdf' | 'url';
                     setInputType(newType);
-                    form.reset();
-                    form.setValue('inputType', newType);
-                    form.setValue('outputType', 'summary');
-                    form.setValue('language', 'Indonesian');
-                    setError(null);
-                    setResult(null);
-                    setFileName('');
+                    resetState();
                 }} className="w-full">
                   <TabsList className="grid w-full grid-cols-3">
                     <TabsTrigger value="text" className="transition-colors duration-200"><FileText className="mr-2 h-4 w-4" />Teks</TabsTrigger>
@@ -308,7 +304,7 @@ export default function SummarizePage() {
                                     />
                                 </label>
                             </FormControl>
-                            <FormMessage />
+                             <FormMessage>{form.formState.errors.documentText?.message}</FormMessage>
                         </FormItem>
                         )}
                     />
@@ -331,7 +327,7 @@ export default function SummarizePage() {
                                     {isExtracting && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 animate-spin text-primary" />}
                                 </div>
                             </FormControl>
-                            <FormMessage />
+                           <FormMessage>{form.formState.errors.documentText?.message}</FormMessage>
                         </FormItem>
                         )}
                     />

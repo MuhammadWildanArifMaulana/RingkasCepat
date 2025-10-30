@@ -14,9 +14,9 @@ import {
 } from '@/ai/schemas/process-content-schema';
 
 const promptTemplates = {
-  summary: `Anda adalah mesin pemroses dokumen canggih. Buat ringkasan paragraf abstraktif yang komprehensif dari dokumen berikut dalam Bahasa %LANGUAGE%.`,
-  keyPoints: `Anda adalah mesin pemroses dokumen canggih. Ekstrak 5-10 inti sari utama dari dokumen berikut dan sajikan sebagai daftar bullet point (list) dalam Bahasa %LANGUAGE%.`,
-  contentIdeas: `Anda adalah mesin pemroses dokumen canggih. Berdasarkan topik dalam dokumen berikut, hasilkan daftar 3-5 ide konten baru yang relevan dan menarik dalam Bahasa %LANGUAGE%.`,
+  summary: `You are an advanced document processing engine for RingkasCepat. Your task is to create a comprehensive, abstractive summary paragraph from the following document in %LANGUAGE%.`,
+  keyPoints: `You are an advanced document processing engine for RingkasCepat. Your task is to extract the 5-10 main key points from the following document and present them as a bullet point list in %LANGUAGE%.`,
+  contentIdeas: `You are an advanced document processing engine for RingkasCepat. Based on the topics in the following document, generate a list of 3-5 new, relevant, and engaging content ideas in %LANGUAGE%.`,
 };
 
 export async function processContent(
@@ -36,7 +36,12 @@ const processContentFlow = ai.defineFlow(
     const basePrompt = promptTemplates[outputType].replace('%LANGUAGE%', language);
 
     // Construct the full prompt for the model
-    const fullPrompt = `${basePrompt}\n\nPERINTAH: Proses input berikut dan HANYA tampilkan hasil output tanpa tambahan teks pengantar atau penutup.\n\nINPUT DOKUMEN:\n${documentContent}`;
+    const fullPrompt = `${basePrompt}
+
+INSTRUCTION: Process the following input and ONLY display the output result without any additional introductory or concluding text.
+
+DOCUMENT INPUT:
+${documentContent}`;
     
     const { text } = await ai.generate({
         prompt: fullPrompt,
