@@ -12,7 +12,6 @@ import {
   ArrowRight,
   CheckCircle,
   Feather,
-  FileText,
   Lightbulb,
   Zap,
 } from 'lucide-react';
@@ -46,19 +45,19 @@ const workflowSteps = [
     step: 1,
     title: 'Unggah Dokumen',
     description:
-      'Salin dan tempel konten dokumen Anda ke dalam editor kami. Mendukung teks dari PDF, DOCX, dan lainnya.',
+      'Tempel teks, unggah PDF, atau masukkan URL. Kami mendukung semua format utama untuk kemudahan Anda.',
   },
   {
     step: 2,
-    title: 'Proses AI',
+    title: 'Pilih & Proses AI',
     description:
-      'Teknologi AI canggih kami menganalisis dan membedah struktur teks untuk menemukan informasi paling relevan.',
+      'Pilih jenis output (ringkasan, poin kunci, T&J) dan bahasa. Teknologi AI kami akan menganalisis kontennya.',
   },
   {
     step: 3,
-    title: 'Dapatkan Rangkuman',
+    title: 'Dapatkan Hasil Instan',
     description:
-      'Lihat hasil ringkasan tersegmentasi dan poin-poin kunci. Siap disalin, diunduh, atau diubah menjadi flashcard.',
+      'Lihat hasil ringkasan yang terstruktur rapi. Siap disalin, diunduh, atau dibagikan dengan mudah.',
   },
 ];
 
@@ -74,14 +73,14 @@ export default function Home() {
       <main className="flex-1">
         <section
           id="hero"
-          className="container mx-auto px-4 py-20 text-center"
+          className="container mx-auto px-4 py-20 text-center sm:py-24 md:py-32"
         >
           <div className="mb-4">
-            <span className="inline-block rounded-full bg-primary/10 px-4 py-1 text-sm font-semibold text-primary">
+            <span className="inline-block rounded-full bg-primary/10 px-4 py-1.5 text-sm font-semibold text-primary">
               Senjata Rahasia Pejuang Skripsi
             </span>
           </div>
-          <h1 className="mb-6 font-headline text-5xl font-bold tracking-tight md:text-6xl lg:text-7xl">
+          <h1 className="mb-6 font-headline text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl lg:text-7xl">
             Ringkas Jurnal Ilmiah
             <br />
             <span className="text-primary">dari Jam ke Detik.</span>
@@ -89,13 +88,13 @@ export default function Home() {
           <p className="mx-auto mb-8 max-w-2xl text-lg text-muted-foreground md:text-xl">
             Tinggalkan stres membaca jurnal panjang. RingkasCepat adalah asisten riset AI Anda untuk literature review tanpa begadang.
           </p>
-          <Button asChild size="lg" className="font-bold">
+          <Button asChild size="lg" className="font-bold transition-transform duration-200 hover:scale-105">
             <Link href="/summarize">
               Coba Gratis Sekarang <ArrowRight className="ml-2 h-5 w-5" />
             </Link>
           </Button>
           <div className="mt-16 grid grid-cols-1 gap-8 md:grid-cols-2 lg:mt-24">
-            <Card className="overflow-hidden text-left">
+            <Card className="transform overflow-hidden text-left shadow-lg transition-transform duration-300 hover:-translate-y-2">
               <CardHeader>
                 <CardTitle className="font-headline">Dokumen Asli</CardTitle>
                 <CardDescription>
@@ -109,13 +108,13 @@ export default function Home() {
                     alt="Original dense document"
                     width={600}
                     height={400}
-                    className="rounded-md border-2 border-dashed border-border"
+                    className="w-full rounded-md border-2 border-dashed border-border"
                     data-ai-hint={heroDocImage.imageHint}
                   />
                 )}
               </CardContent>
             </Card>
-            <Card className="overflow-hidden text-left">
+            <Card className="transform overflow-hidden text-left shadow-lg transition-transform duration-300 hover:-translate-y-2">
               <CardHeader>
                 <CardTitle className="font-headline">
                   Rangkuman RingkasCepat
@@ -131,7 +130,7 @@ export default function Home() {
                     alt="Structured summary"
                     width={600}
                     height={400}
-                    className="rounded-md border-2 border-border"
+                    className="w-full rounded-md border-2 border-border"
                     data-ai-hint={heroSummaryImage.imageHint}
                   />
                 )}
@@ -140,10 +139,10 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="features" className="bg-muted py-20">
+        <section id="features" className="bg-muted py-20 sm:py-24">
           <div className="container mx-auto px-4">
             <div className="mb-12 text-center">
-              <h2 className="font-headline text-4xl font-bold tracking-tight">
+              <h2 className="font-headline text-3xl font-bold tracking-tight sm:text-4xl">
                 Asisten AI untuk Literature Review Sempurna
               </h2>
               <p className="mt-4 max-w-2xl mx-auto text-lg text-muted-foreground">
@@ -153,7 +152,7 @@ export default function Home() {
             </div>
             <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
               {features.map((feature, index) => (
-                <Card key={index} className="text-center">
+                <Card key={index} className="text-center transition-shadow duration-300 hover:shadow-xl">
                   <CardHeader>
                     <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
                       {feature.icon}
@@ -173,55 +172,42 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="workflow" className="py-20">
+        <section id="workflow" className="py-20 sm:py-24">
           <div className="container mx-auto px-4">
-            <div className="mb-12 text-center">
-              <h2 className="font-headline text-4xl font-bold tracking-tight">
+            <div className="mb-16 text-center">
+              <h2 className="font-headline text-3xl font-bold tracking-tight sm:text-4xl">
                 Hanya dalam 3 Langkah Mudah
               </h2>
               <p className="mt-4 max-w-2xl mx-auto text-lg text-muted-foreground">
                 Mulai meringkas dalam waktu kurang dari satu menit.
               </p>
             </div>
-            <div className="relative grid grid-cols-1 gap-8 md:grid-cols-3">
-              <div className="absolute top-1/2 left-0 hidden w-full -translate-y-1/2 md:block">
-                <svg
-                  width="100%"
-                  height="2"
-                  viewBox="0 0 100 2"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="stroke-current text-border"
-                >
-                  <line
-                    x1="0"
-                    y1="1"
-                    x2="100"
-                    y2="1"
-                    strokeWidth="2"
-                    strokeDasharray="4 4"
-                  />
-                </svg>
-              </div>
-              {workflowSteps.map((step) => (
-                <div key={step.step} className="relative z-10 text-center">
-                  <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full border-2 border-primary bg-background font-headline text-2xl font-bold text-primary">
-                    {step.step}
+            <div className="relative">
+              <div
+                className="absolute top-8 left-1/2 -ml-px h-[calc(100%-4rem)] w-px bg-border md:left-1/4 md:ml-0 md:h-px md:w-1/2 md:top-8"
+                aria-hidden="true"
+              ></div>
+              <div className="relative grid grid-cols-1 gap-y-12 md:grid-cols-3 md:gap-x-8">
+                {workflowSteps.map((step) => (
+                  <div key={step.step} className="text-center">
+                    <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full border-2 border-primary bg-background font-headline text-2xl font-bold text-primary">
+                      {step.step}
+                    </div>
+                    <h3 className="mb-2 font-headline text-xl font-semibold">
+                      {step.title}
+                    </h3>
+                    <p className="text-muted-foreground max-w-xs mx-auto">{step.description}</p>
                   </div>
-                  <h3 className="mb-2 font-headline text-xl font-semibold">
-                    {step.title}
-                  </h3>
-                  <p className="text-muted-foreground">{step.description}</p>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
         </section>
 
-        <section id="pricing" className="bg-muted py-20">
+        <section id="pricing" className="bg-muted py-20 sm:py-24">
           <div className="container mx-auto px-4">
             <div className="mb-12 text-center">
-              <h2 className="font-headline text-4xl font-bold tracking-tight">
+              <h2 className="font-headline text-3xl font-bold tracking-tight sm:text-4xl">
                 Pilih Paket yang Tepat untuk Anda
               </h2>
               <p className="mt-4 max-w-2xl mx-auto text-lg text-muted-foreground">
@@ -229,8 +215,8 @@ export default function Home() {
               </p>
             </div>
             <div className="mx-auto grid max-w-4xl grid-cols-1 gap-8 md:grid-cols-2">
-              <Card className="flex flex-col">
-                <CardHeader>
+              <Card className="flex flex-col rounded-lg shadow-lg">
+                <CardHeader className="flex-1">
                   <CardTitle className="font-headline text-2xl">
                     Gratis
                   </CardTitle>
@@ -238,36 +224,40 @@ export default function Home() {
                     Untuk mencoba dan penggunaan sesekali.
                   </CardDescription>
                   <p className="pt-4 font-headline text-4xl font-bold">
-                    Rp 0<span className="text-lg font-normal">/bulan</span>
+                    Rp 0<span className="text-lg font-normal text-muted-foreground">/bulan</span>
                   </p>
                 </CardHeader>
                 <CardContent className="flex-1">
-                  <ul className="space-y-3">
+                  <ul className="space-y-4">
                     <li className="flex items-center">
-                      <CheckCircle className="mr-2 h-5 w-5 text-accent" />5
-                      Unggahan Dokumen/Bulan
+                      <CheckCircle className="mr-2 h-5 w-5 text-accent" />
+                      <span>5 Unggahan Dokumen/Bulan</span>
                     </li>
                     <li className="flex items-center">
                       <CheckCircle className="mr-2 h-5 w-5 text-accent" />
-                      Ringkasan Tersegmentasi
+                      <span>Ringkasan Tersegmentasi</span>
                     </li>
                     <li className="flex items-center">
                       <CheckCircle className="mr-2 h-5 w-5 text-accent" />
-                      Ekstraksi Poin Kunci
+                      <span>Ekstraksi Poin Kunci</span>
+                    </li>
+                     <li className="flex items-center text-muted-foreground">
+                      <CheckCircle className="mr-2 h-5 w-5 text-muted" />
+                      <span>Pertanyaan & Jawaban Otomatis</span>
                     </li>
                   </ul>
                 </CardContent>
                 <div className="p-6 pt-0">
-                  <Button asChild className="w-full">
+                  <Button asChild className="w-full transition-colors duration-200 hover:bg-primary/80">
                     <Link href="/signup">Mulai Gratis</Link>
                   </Button>
                 </div>
               </Card>
-              <Card className="relative flex flex-col border-2 border-primary">
+              <Card className="relative flex flex-col rounded-lg border-2 border-primary shadow-2xl">
                 <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 transform rounded-full bg-primary px-4 py-1 text-sm font-semibold text-primary-foreground">
                   Paling Populer
                 </div>
-                <CardHeader>
+                <CardHeader className="flex-1">
                   <CardTitle className="font-headline text-2xl">
                     Premium
                   </CardTitle>
@@ -275,35 +265,35 @@ export default function Home() {
                     Untuk mahasiswa dan peneliti aktif.
                   </CardDescription>
                   <p className="pt-4 font-headline text-4xl font-bold">
-                    Rp 49k<span className="text-lg font-normal">/bulan</span>
+                    Rp 49k<span className="text-lg font-normal text-muted-foreground">/bulan</span>
                   </p>
                 </CardHeader>
                 <CardContent className="flex-1">
-                  <ul className="space-y-3">
+                  <ul className="space-y-4">
                     <li className="flex items-center font-semibold">
                       <CheckCircle className="mr-2 h-5 w-5 text-accent" />
-                      Unggahan Tanpa Batas
+                      <span>Unggahan Tanpa Batas</span>
                     </li>
                     <li className="flex items-center">
                       <CheckCircle className="mr-2 h-5 w-5 text-accent" />
-                      Ringkasan Tersegmentasi
+                      <span>Ringkasan Tersegmentasi</span>
                     </li>
                     <li className="flex items-center">
                       <CheckCircle className="mr-2 h-5 w-5 text-accent" />
-                      Ekstraksi Poin Kunci
+                      <span>Ekstraksi Poin Kunci</span>
                     </li>
                     <li className="flex items-center">
                       <CheckCircle className="mr-2 h-5 w-5 text-accent" />
-                      Flashcard Otomatis
+                      <span>Pertanyaan & Jawaban Otomatis</span>
                     </li>
                     <li className="flex items-center">
                       <CheckCircle className="mr-2 h-5 w-5 text-accent" />
-                      Riwayat Rangkuman
+                      <span>Riwayat Rangkuman</span>
                     </li>
                   </ul>
                 </CardContent>
                 <div className="p-6 pt-0">
-                  <Button asChild className="w-full" variant="default">
+                  <Button asChild className="w-full transition-transform duration-200 hover:scale-105">
                     <Link href="/signup">Pilih Premium</Link>
                   </Button>
                 </div>

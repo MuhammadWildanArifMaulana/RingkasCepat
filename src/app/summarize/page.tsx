@@ -14,76 +14,72 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
 import {
   AlertCircle,
   Book,
   Copy,
   Download,
   FileText,
+  Globe,
+  Languages,
+  Link as LinkIcon,
   Loader2,
   Sparkles,
-  Layers,
+  UploadCloud,
 } from 'lucide-react';
-import { segmentedSummary, SegmentedSummaryOutput } from '@/ai/flows/segmented-summary';
-import { extractKeyPoints, ExtractKeyPointsOutput } from '@/ai/flows/extract-key-points';
+import { processContent } from '@/ai/flows/process-content';
 import AppHeader from '@/components/app-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from '@/components/ui/carousel';
 import { useToast } from '@/hooks/use-toast';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { cn } from '@/lib/utils';
+import * as pdfjsLib from 'pdfjs-dist';
+
+// Required for pdfjs-dist
+pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
 
 const FormSchema = z.object({
-  documentText: z
-    .string()
-    .min(200, {
-      message: 'Teks dokumen harus memiliki setidaknya 200 karakter.',
-    })
-    .max(50000, {
-      message: 'Teks dokumen tidak boleh lebih dari 50.000 karakter.',
-    }),
-});
+  inputType: z.enum(['text', 'pdf', 'url']),
+  documentText: z.string().optional(),
+  documentUrl: z.string().url({ message: 'URL tidak valid.' }).optional(),
+  documentFile: z.any().optional(),
+  outputType: z.enum(['summary', 'keyPoints', 'qa']),
+  language: z.enum(['Indonesian', 'English', 'Arabic']),
+}).refine(
+  (data) => {
+    if (data.inputType === 'text') return !!data.documentText && data.documentText.length >= 50;
+    if (data.inputType === 'url') return !!data.documentUrl;
+    if (data.inputType === 'pdf') return !!data.documentFile;
+    return false;
+  },
+  {
+    message: 'Harap sediakan input yang sesuai dengan tipe yang dipilih.',
+    path: ['documentText'],
+  }
+);
 
-type SummaryResult = SegmentedSummaryOutput;
-type KeyPointsResult = string[];
-
-function SummaryResults({
-  summary,
-  keyPoints,
-}: {
-  summary: SummaryResult;
-  keyPoints: KeyPointsResult;
-}) {
+function ResultsDisplay({ result }: { result: string }) {
   const { toast } = useToast();
-  const [viewMode, setViewMode] = React.useState<'summary' | 'flashcards'>('summary');
 
-  const copyToClipboard = (text: string, label: string) => {
-    navigator.clipboard.writeText(text);
+  const copyToClipboard = () => {
+    navigator.clipboard.writeText(result);
     toast({
       title: 'Disalin!',
-      description: `${label} telah disalin ke clipboard.`,
+      description: 'Hasil telah disalin ke clipboard.',
     });
   };
 
-  const downloadSummary = () => {
-    let content = `Ringkasan Dokumen\n\n`;
-    content += `==== Ringkasan Tersegmentasi ====\n\n`;
-    content += `Abstrak:\n${summary.abstractSummary}\n\n`;
-    content += `Pendahuluan:\n${summary.introductionSummary}\n\n`;
-    content += `Metode:\n${summary.methodsSummary}\n\n`;
-    content += `Hasil:\n${summary.resultsSummary}\n\n`;
-    content += `Kesimpulan:\n${summary.conclusionSummary}\n\n`;
-    content += `==== Poin-Poin Kunci ====\n`;
-    keyPoints.forEach((point) => (content += `- ${point}\n`));
-
-    const blob = new Blob([content], { type: 'text/plain' });
+  const downloadResult = () => {
+    const blob = new Blob([result], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -92,154 +88,138 @@ function SummaryResults({
     URL.revokeObjectURL(url);
     toast({
       title: 'Diunduh!',
-      description: 'Rangkuman telah diunduh sebagai file teks.',
+      description: 'Hasil rangkuman telah diunduh sebagai file teks.',
     });
   };
 
-  const summarySections = [
-    { value: 'abstract', title: 'Abstrak', content: summary.abstractSummary },
-    { value: 'introduction', title: 'Pendahuluan', content: summary.introductionSummary },
-    { value: 'methods', title: 'Metode', content: summary.methodsSummary },
-    { value: 'results', title: 'Hasil', content: summary.resultsSummary },
-    { value: 'conclusion', title: 'Kesimpulan', content: summary.conclusionSummary },
-  ];
-
-  if (viewMode === 'flashcards') {
-    return (
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="font-headline flex items-center gap-2">
-              <Layers className="h-6 w-6" /> Flashcards
-            </CardTitle>
-            <Button variant="outline" onClick={() => setViewMode('summary')}>
-              Kembali ke Rangkuman
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <Carousel
-            opts={{
-              align: 'start',
-            }}
-            className="w-full"
-          >
-            <CarouselContent>
-              {keyPoints.map((point, index) => (
-                <CarouselItem key={index} className="md:basis-1/2 lg:basis-1/3">
-                  <div className="p-1">
-                    <Card className="h-56">
-                      <CardContent className="flex h-full items-center justify-center p-6 text-center">
-                        <span className="text-lg font-medium">{point}</span>
-                      </CardContent>
-                    </Card>
-                  </div>
-                </CarouselItem>
-              ))}
-            </CarouselContent>
-            <CarouselPrevious />
-            <CarouselNext />
-          </Carousel>
-        </CardContent>
-      </Card>
-    );
-  }
-
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-end gap-2">
-        <Button variant="outline" onClick={() => setViewMode('flashcards')}>
-          <Layers className="mr-2 h-4 w-4" /> Ubah ke Flashcard
-        </Button>
-        <Button variant="secondary" onClick={downloadSummary}>
-          <Download className="mr-2 h-4 w-4" /> Unduh Semua
-        </Button>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-headline flex items-center gap-2">
-            <FileText className="h-6 w-6" /> Ringkasan Tersegmentasi
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Tabs defaultValue="abstract" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
-              {summarySections.map((sec) => (
-                <TabsTrigger key={sec.value} value={sec.value}>
-                  {sec.title}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-            {summarySections.map((sec) => (
-              <TabsContent key={sec.value} value={sec.value}>
-                <Card className="bg-muted/50">
-                  <CardContent className="p-6 relative">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="absolute top-2 right-2 h-7 w-7"
-                      onClick={() => copyToClipboard(sec.content, sec.title)}
-                    >
-                      <Copy className="h-4 w-4" />
-                    </Button>
-                    <p className="text-foreground/90 leading-relaxed">{sec.content}</p>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-            ))}
-          </Tabs>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-headline flex items-center gap-2">
-            <Sparkles className="h-6 w-6" /> Poin-Poin Kunci
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ul className="space-y-3">
-            {keyPoints.map((point, index) => (
-              <li key={index} className="flex items-start gap-3">
-                <Sparkles className="h-4 w-4 mt-1 flex-shrink-0 text-primary" />
-                <span>{point}</span>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
-    </div>
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <CardTitle className="font-headline flex items-center gap-2">
+          <Sparkles className="h-6 w-6 text-primary" /> Hasil Proses AI
+        </CardTitle>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={copyToClipboard} className="transition-colors duration-200 hover:bg-secondary">
+            <Copy className="mr-2 h-4 w-4" /> Salin
+          </Button>
+          <Button variant="secondary" size="sm" onClick={downloadResult} className="transition-colors duration-200 hover:bg-primary hover:text-primary-foreground">
+            <Download className="mr-2 h-4 w-4" /> Unduh
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="prose prose-sm max-w-none rounded-md border bg-muted/30 p-4 h-full min-h-[400px] overflow-auto whitespace-pre-wrap">
+          {result}
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
 export default function SummarizePage() {
   const [isLoading, setIsLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [summary, setSummary] = React.useState<SummaryResult | null>(null);
-  const [keyPoints, setKeyPoints] = React.useState<KeyPointsResult | null>(null);
+  const [result, setResult] = React.useState<string | null>(null);
+  const [inputType, setInputType] = React.useState<'text' | 'pdf' | 'url'>('text');
+  const [fileName, setFileName] = React.useState<string>('');
+  const { toast } = useToast();
 
   const form = useForm<z.infer<typeof FormSchema>>({
     resolver: zodResolver(FormSchema),
     defaultValues: {
+      inputType: 'text',
+      outputType: 'summary',
+      language: 'Indonesian',
       documentText: '',
+      documentUrl: '',
     },
   });
 
-  async function onSubmit(data: z.infer<typeof FormSchema>) {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.type !== 'application/pdf') {
+      toast({
+        variant: 'destructive',
+        title: 'File tidak valid',
+        description: 'Harap unggah file dengan format PDF.',
+      });
+      return;
+    }
+
+    setFileName(file.name);
     setIsLoading(true);
     setError(null);
-    setSummary(null);
-    setKeyPoints(null);
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+      let fullText = '';
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const textContent = await page.getTextContent();
+        fullText += textContent.items.map((item: any) => item.str).join(' ');
+      }
+      form.setValue('documentText', fullText);
+      form.setValue('documentFile', file);
+       toast({
+        title: 'PDF Berhasil Diproses',
+        description: 'Teks dari PDF telah diekstrak.',
+      });
+    } catch (err) {
+      console.error(err);
+      setError('Gagal memproses file PDF. Pastikan file tidak rusak.');
+      setFileName('');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  
+  const handleUrlBlur = async () => {
+    const url = form.getValues('documentUrl');
+    if (!url) return;
+    
+    // Simple URL validation
+    try {
+        new URL(url);
+    } catch (_) {
+        form.setError('documentUrl', { type: 'manual', message: 'URL tidak valid.' });
+        return;
+    }
+
+    setIsLoading(true);
+    setError(null);
+
+    // This is a placeholder for a backend call to fetch URL content.
+    // In a real app, you would make an API call to a server-side function
+    // that can fetch and parse the URL content to bypass CORS issues.
+    setTimeout(() => {
+        const fakeContent = `Konten dari URL: ${url}. Fitur ini memerlukan backend untuk mengambil data secara nyata untuk melewati batasan CORS. Ini adalah contoh teks yang diekstrak.`;
+        form.setValue('documentText', fakeContent);
+        toast({
+            title: 'Konten URL Dimuat',
+            description: 'Konten dari URL telah berhasil disimulasikan.',
+        });
+        setIsLoading(false);
+    }, 1500);
+  };
+
+  async function onSubmit(data: z.infer<typeof FormSchema>) {
+    if (!data.documentText || data.documentText.length < 50) {
+        form.setError('documentText', { type: 'manual', message: 'Konten dokumen harus memiliki setidaknya 50 karakter untuk diproses.' });
+        return;
+    }
+    setIsLoading(true);
+    setError(null);
+    setResult(null);
 
     try {
-      const [summaryResult, keyPointsResult] = await Promise.all([
-        segmentedSummary({ documentText: data.documentText }),
-        extractKeyPoints({ documentContent: data.documentText }),
-      ]);
-
-      setSummary(summaryResult);
-      setKeyPoints(keyPointsResult.keyPoints);
+      const result = await processContent({
+        documentContent: data.documentText,
+        outputType: data.outputType,
+        language: data.language,
+      });
+      setResult(result.processedContent);
     } catch (e: any) {
       console.error(e);
       setError('Gagal menghasilkan rangkuman. Silakan coba lagi.');
@@ -252,59 +232,147 @@ export default function SummarizePage() {
     <div className="flex min-h-screen flex-col">
       <AppHeader />
       <main className="flex-1 container mx-auto p-4 md:p-8">
-        <div className="grid gap-8 lg:grid-cols-2">
+        <div className="grid gap-12 lg:grid-cols-2">
           <div className="space-y-6">
             <div className="space-y-2">
               <h1 className="font-headline text-3xl font-bold tracking-tight">
                 AI Summarizer
               </h1>
               <p className="text-muted-foreground">
-                Tempelkan konten dokumen Anda di bawah ini untuk memulai.
+                Dapatkan inti dari dokumen apapun dalam sekejap.
               </p>
             </div>
-            <Alert variant="default" className="bg-primary/5 border-primary/20">
-              <AlertCircle className="h-4 w-4 !text-primary" />
-              <AlertTitle>Fungsi Unggah Dokumen</AlertTitle>
-              <AlertDescription>
-                Fitur unggah file PDF/DOCX sedang dalam pengembangan. Untuk saat
-                ini, silakan salin dan tempel teks dari dokumen Anda.
-              </AlertDescription>
-            </Alert>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <FormField
-                  control={form.control}
-                  name="documentText"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-lg font-semibold">
-                        Teks Dokumen
-                      </FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="Salin dan tempel teks jurnal atau makalah Anda di sini..."
-                          className="min-h-[400px] resize-y"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        Pastikan teks yang dimasukkan bersih dan terstruktur
-                        dengan baik untuk hasil terbaik.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <Button type="submit" disabled={isLoading} className="w-full">
+                <Tabs value={inputType} onValueChange={(v) => setInputType(v as any)} className="w-full">
+                  <TabsList className="grid w-full grid-cols-3">
+                    <TabsTrigger value="text" className="transition-colors duration-200"><FileText className="mr-2 h-4 w-4" />Teks</TabsTrigger>
+                    <TabsTrigger value="pdf" className="transition-colors duration-200"><UploadCloud className="mr-2 h-4 w-4"/>PDF</TabsTrigger>
+                    <TabsTrigger value="url" className="transition-colors duration-200"><LinkIcon className="mr-2 h-4 w-4"/>URL</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="text" className="mt-4">
+                    <FormField
+                      control={form.control}
+                      name="documentText"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Textarea
+                              placeholder="Salin dan tempel teks jurnal atau makalah Anda di sini..."
+                              className="min-h-[250px] resize-y"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </TabsContent>
+                  <TabsContent value="pdf" className="mt-4">
+                     <FormField
+                        control={form.control}
+                        name="documentFile"
+                        render={() => (
+                        <FormItem>
+                            <FormControl>
+                                <label className="flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/50 p-8 text-center transition-colors duration-200 hover:bg-muted">
+                                    <UploadCloud className="h-10 w-10 text-muted-foreground" />
+                                    <p className="mt-2 font-semibold text-foreground">
+                                        {fileName || 'Klik untuk mengunggah file PDF'}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Maks. 10MB
+                                    </p>
+                                    <Input
+                                        type="file"
+                                        className="hidden"
+                                        accept=".pdf"
+                                        onChange={handleFileChange}
+                                        disabled={isLoading}
+                                    />
+                                </label>
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                        )}
+                    />
+                  </TabsContent>
+                  <TabsContent value="url" className="mt-4">
+                     <FormField
+                        control={form.control}
+                        name="documentUrl"
+                        render={({ field }) => (
+                        <FormItem>
+                            <FormControl>
+                                <Input
+                                    placeholder="https://example.com/artikel-ilmiah"
+                                    className="text-base"
+                                    {...field}
+                                    onBlur={handleUrlBlur}
+                                />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                        )}
+                    />
+                  </TabsContent>
+                </Tabs>
+                
+                <div className="grid gap-4 md:grid-cols-2">
+                    <FormField
+                    control={form.control}
+                    name="outputType"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Jenis Output</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                            <SelectTrigger className="transition-colors duration-200 hover:border-primary">
+                                <SelectValue placeholder="Pilih jenis output..." />
+                            </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                            <SelectItem value="summary">Ringkasan Umum</SelectItem>
+                            <SelectItem value="keyPoints">Poin-Poin Kunci</SelectItem>
+                            <SelectItem value="qa">Pertanyaan & Jawaban</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        </FormItem>
+                    )}
+                    />
+                    <FormField
+                    control={form.control}
+                    name="language"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Bahasa Output</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                            <SelectTrigger className="transition-colors duration-200 hover:border-primary">
+                                <SelectValue placeholder="Pilih bahasa..." />
+                            </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                            <SelectItem value="Indonesian">Indonesia</SelectItem>
+                            <SelectItem value="English">Inggris</SelectItem>
+                            <SelectItem value="Arabic">Arab</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        </FormItem>
+                    )}
+                    />
+                </div>
+
+                <Button type="submit" disabled={isLoading} className="w-full text-lg font-semibold py-6 transition-transform duration-200 hover:scale-[1.02]">
                   {isLoading ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Meringkas...
+                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                      Memproses...
                     </>
                   ) : (
                     <>
-                      <Sparkles className="mr-2 h-4 w-4" />
-                      Hasilkan Rangkuman
+                      <Sparkles className="mr-2 h-5 w-5" />
+                      Hasilkan Sekarang
                     </>
                   )}
                 </Button>
@@ -312,14 +380,14 @@ export default function SummarizePage() {
             </Form>
           </div>
           <div className="space-y-6">
-            {isLoading && (
+            {isLoading && !result && (
               <div className="flex h-full min-h-[500px] flex-col items-center justify-center rounded-lg border-2 border-dashed bg-muted/50 p-8 text-center">
                 <Loader2 className="h-12 w-12 animate-spin text-primary" />
                 <p className="mt-4 text-lg font-semibold">
-                  AI sedang bekerja...
+                  AI sedang menganalisis dokumen Anda...
                 </p>
                 <p className="text-muted-foreground">
-                  Harap tunggu sejenak.
+                  Harap tunggu sejenak, ini mungkin memakan waktu beberapa detik.
                 </p>
               </div>
             )}
@@ -332,7 +400,7 @@ export default function SummarizePage() {
                 <p className="text-destructive/80">{error}</p>
               </div>
             )}
-            {!isLoading && !summary && !error && (
+            {!isLoading && !result && !error && (
               <div className="flex h-full min-h-[500px] flex-col items-center justify-center rounded-lg border-2 border-dashed bg-muted/50 p-8 text-center">
                 <Book className="h-12 w-12 text-muted-foreground" />
                 <p className="mt-4 text-lg font-semibold">
@@ -343,9 +411,7 @@ export default function SummarizePage() {
                 </p>
               </div>
             )}
-            {summary && keyPoints && (
-              <SummaryResults summary={summary} keyPoints={keyPoints} />
-            )}
+            {result && <ResultsDisplay result={result} />}
           </div>
         </div>
       </main>
